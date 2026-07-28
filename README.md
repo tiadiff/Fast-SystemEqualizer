@@ -2,6 +2,8 @@
 
 SystemEqualizer is a lightweight Windows Presentation Foundation (WPF) application that runs in the system tray and provides a convenient, real-time graphical interface for **Equalizer APO**. 
 
+<img width="502" height="320" alt="Screenshot 2026-07-28 112831" src="https://github.com/user-attachments/assets/aff8ae88-355a-416d-8c7d-7f06f993e19f" />
+
 ## Features
 
 - **10-Band Graphic Equalizer**: Precise control over 10 frequency bands (32Hz to 16kHz).
