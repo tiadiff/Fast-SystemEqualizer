@@ -95,7 +95,7 @@ namespace SystemEqualizer
 
 
 
-        private void Band_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        private void Band_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(EqBand.Value) && !isUpdating)
             {
@@ -110,17 +110,27 @@ namespace SystemEqualizer
             
             try
             {
+                string targetPath = "eq_settings.txt";
                 if (Directory.Exists(apoConfigDir))
                 {
-                    File.WriteAllText(apoConfigPath, eqString);
+                    targetPath = apoConfigPath;
                 }
-                else
+                File.WriteAllText(targetPath, eqString);
+                
+                if (Directory.Exists(apoConfigDir))
                 {
-                    // For demo, write to current directory
-                    File.WriteAllText("eq_settings.txt", eqString);
+                    string mainConfigPath = Path.Combine(apoConfigDir, "config.txt");
+                    if (File.Exists(mainConfigPath))
+                    {
+                        string mainConfig = File.ReadAllText(mainConfigPath);
+                        if (!mainConfig.Contains("Include: eq_settings.txt"))
+                        {
+                            File.AppendAllText(mainConfigPath, Environment.NewLine + "Include: eq_settings.txt" + Environment.NewLine);
+                        }
+                    }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Ignored in tray app
             }
@@ -190,7 +200,7 @@ namespace SystemEqualizer
                 
                 clickedItem.IsChecked = true;
 
-                string header = clickedItem.Header.ToString();
+                string header = clickedItem.Header?.ToString() ?? string.Empty;
                 switch (header)
                 {
                     case "Acoustic": ApplyPreset(new double[] { 5, 4, 3, 1, 1, 1, 3, 4, 3, 2 }); break;
@@ -243,7 +253,7 @@ namespace SystemEqualizer
     public class EqBand : INotifyPropertyChanged
     {
         public double Frequency { get; set; }
-        public string Label { get; set; }
+        public string Label { get; set; } = string.Empty;
 
         private double _value;
         public double Value
@@ -259,7 +269,7 @@ namespace SystemEqualizer
             }
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged(string name)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

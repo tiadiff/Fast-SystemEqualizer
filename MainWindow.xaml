@@ -46,7 +46,7 @@
                                 </Border.Effect>
                             </Border>
                             
-                            <Track x:Name="PART_Track">
+                            <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge">
                                         <RepeatButton.Template>
