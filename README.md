@@ -1,37 +1,51 @@
-# SystemEqualizer
+# Fast System Equalizer: a simple GUI for Equalizer APO
 
-SystemEqualizer is a lightweight Windows Presentation Foundation (WPF) application that runs in the system tray and provides a convenient, real-time graphical interface for **Equalizer APO**. 
+[![Latest release](https://img.shields.io/github/v/release/tiadiff/Fast-SystemEqualizer)](https://github.com/tiadiff/Fast-SystemEqualizer/releases/latest)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 
-<img width="502" height="320" alt="Screenshot 2026-07-28 112831" src="https://github.com/user-attachments/assets/aff8ae88-355a-416d-8c7d-7f06f993e19f" />
+An equalizer for all the sound of your PC, one double-click away in the system tray. [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) does the audio work, this app gives it ten sliders and ten presets.
+
+![Fast System Equalizer, a 10-band graphic equalizer for Windows, from 32 Hz to 16 kHz](docs/images/equalizer-apo-gui-windows.png)
+
+**[Download](https://github.com/tiadiff/Fast-SystemEqualizer/releases/latest)** · [How to use it](#how-to-use-it) · [If you hear no difference](#if-you-hear-no-difference) · [Build from source](#build-from-source)
 
 ## Features
 
-- **10-Band Graphic Equalizer**: Precise control over 10 frequency bands (32Hz to 16kHz).
-- **Seamless Integration with Equalizer APO**: Instantly writes configurations to `C:\Program Files\EqualizerAPO\config\eq_settings.txt`.
-- **System Tray App**: Runs quietly in the background and is easily accessible from the Windows taskbar.
-- **Built-in Presets**: Quickly switch between common audio profiles such as Bass Booster, Acoustic, Classical, Electronic, Rock, Pop, and more.
-- **Clean UI**: Modern dark-themed interface with slider controls.
+- **Ten bands** from 32 Hz to 16 kHz, each from −15 to +15 dB.
+- **Immediate.** You hear the change while you move the slider.
+- **Presets in the tray menu:** Acoustic, Bass Booster, Classical, Electronic, Hip-Hop, Jazz, Pop, Rock, Spoken Word and Treble Booster.
+- **Sets up Equalizer APO by itself.** The line that includes its curve is added to the configuration at the first change.
 
-## Prerequisites
+## How to use it
 
-- Windows OS
-- .NET 10.0 Desktop Runtime
-- [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installed.
+1. Install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). When its installer asks, select your speakers or headphones, then restart the PC.
+2. Download the ZIP from the [latest release](https://github.com/tiadiff/Fast-SystemEqualizer/releases/latest), extract it and start `SystemEqualizer.exe`. It needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+3. The app starts in the system tray. **Double-click** the icon to open the sliders, **right-click** it to choose a preset.
 
-## Usage
+*Reset* brings every band back to 0 dB.
 
-1. Make sure Equalizer APO is installed and configured for your audio device.
-2. Ensure Equalizer APO includes the `eq_settings.txt` file in its main `config.txt` (e.g., add the line `Include: eq_settings.txt`).
-3. Run **SystemEqualizer**.
-4. Double-click the tray icon to open the equalizer window and adjust sliders, or right-click the icon to quickly apply one of the built-in presets.
+## If you hear no difference
 
-## Building from source
+- Open the *Device Selector* of Equalizer APO (*Configurator* before version 1.4) and check that your output device is selected.
+- The app looks for Equalizer APO in `C:\Program Files\EqualizerAPO`. In its `config` folder there should be `eq_settings.txt`, and `config.txt` should contain the line `Include: eq_settings.txt`. If they are missing, start the app once as administrator and move a slider.
 
-You can build the project using the .NET CLI:
-```bash
-dotnet build
+## Good to know
+
+- The curve belongs to Equalizer APO, so it stays active after the app is closed. Use *Reset* to turn it off.
+- The sliders start from zero every time the app is opened, even if a curve is active.
+
+## Build from source
+
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```powershell
+git clone https://github.com/tiadiff/Fast-SystemEqualizer.git
+cd Fast-SystemEqualizer
+dotnet run -c Release
 ```
-Alternatively, use the provided npm script if you have Node.js configured in your environment:
-```bash
-npm run build
-```
+
+Written in C# with WPF and [Hardcodet NotifyIcon](https://github.com/hardcodet/wpf-notifyicon).
+
+## Related projects
+
+[NeurAmpli](https://github.com/tiadiff/Guitar-NeurAmpli) is a guitar amp simulator for Windows, with pedals, tuner and looper.
