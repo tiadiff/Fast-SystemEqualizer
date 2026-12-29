@@ -2,6 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/tiadiff/Fast-SystemEqualizer)](https://github.com/tiadiff/Fast-SystemEqualizer/releases/latest)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 An equalizer for all the sound of your PC, one double-click away in the system tray. [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) does the audio work, this app gives it ten sliders and ten presets.
 
@@ -49,3 +50,7 @@ Written in C# with WPF and [Hardcodet NotifyIcon](https://github.com/hardcodet/w
 ## Related projects
 
 [NeurAmpli](https://github.com/tiadiff/Guitar-NeurAmpli) is a guitar amp simulator for Windows, with pedals, tuner and looper.
+
+## License
+
+[MIT](LICENSE)
