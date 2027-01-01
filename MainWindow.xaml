@@ -28,7 +28,7 @@
         
         <Style TargetType="Slider">
             <Setter Property="Orientation" Value="Vertical"/>
-            <Setter Property="IsDirectionReversed" Value="True"/>
+            <Setter Property="IsDirectionReversed" Value="False"/>
             <Setter Property="Minimum" Value="-15"/>
             <Setter Property="Maximum" Value="15"/>
             <Setter Property="IsSnapToTickEnabled" Value="True"/>
@@ -190,33 +190,11 @@
                                     </Setter>
                                 </Style>
                             </ContextMenu.Resources>
-                            <MenuItem Header="Show" Click="MenuItem_Show_Click"/>
-                            <MenuItem Header="Reset" Click="MenuItem_Reset_Click"/>
-                            <MenuItem IsHitTestVisible="False" Focusable="False">
-                                <MenuItem.Template>
-                                    <ControlTemplate>
-                                        <Rectangle Height="1" Fill="#444444" Margin="20,5,20,5"/>
-                                    </ControlTemplate>
-                                </MenuItem.Template>
-                            </MenuItem>
-                            <MenuItem Header="Acoustic" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Bass Booster" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Classical" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Electronic" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Hip-Hop" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Jazz" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Pop" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Rock" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Spoken Word" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem Header="Treble Booster" Click="MenuItem_Preset_Click" IsCheckable="True"/>
-                            <MenuItem IsHitTestVisible="False" Focusable="False">
-                                <MenuItem.Template>
-                                    <ControlTemplate>
-                                        <Rectangle Height="1" Fill="#444444" Margin="20,5,20,5"/>
-                                    </ControlTemplate>
-                                </MenuItem.Template>
-                            </MenuItem>
-                            <MenuItem Header="Exit" Click="MenuItem_Exit_Click"/>
+                            <MenuItem Header="Apri equalizzatore" Click="MenuItem_Show_Click"/>
+                            <Separator/>
+                            <!-- The tray and the window use the same set of presets. -->
+                            <Separator x:Name="PresetEnd"/>
+                            <MenuItem Header="Esci" Click="MenuItem_Exit_Click"/>
                         </ContextMenu>
                     </tb:TaskbarIcon.ContextMenu>
                 </tb:TaskbarIcon>
@@ -226,6 +204,8 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <TextBlock Text="System Equalizer" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display, Segoe UI, sans-serif"/>
                     </StackPanel>
+                    <TextBlock x:Name="GainStatus" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Margin="0,0,43,0" Foreground="#BBBBBB" FontSize="12"/>
                     
                     <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" Width="30" Height="30" Background="Transparent" Foreground="#A0A0A0" BorderThickness="0" FontSize="15" Click="CloseButton_Click" Cursor="Hand">
                         <Button.Template>
@@ -258,14 +238,50 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="{Binding Value, StringFormat={}{0:+#;-#;0} dB}" FontSize="12" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
-                                <Slider Grid.Row="1" Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" 
-                                        ValueChanged="Slider_ValueChanged"/>
-                                <TextBlock Grid.Row="2" Text="{Binding Label}" FontSize="12" Margin="0,8,0,0" Foreground="#B0B0B0"/>
+                                <TextBlock Text="{Binding Value, StringFormat={}{0:+#;-#;0} dB}" TextAlignment="Center"
+                                           FontSize="12" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                                <Slider Grid.Row="1" Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Grid.Row="2" Text="{Binding Label}" TextAlignment="Center" FontSize="12" Margin="0,8,0,0" Foreground="#B0B0B0"/>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <ListBox x:Name="PresetList" Grid.Row="2" SelectionChanged="PresetList_SelectionChanged"
+                         Background="Transparent" BorderThickness="0" Padding="0" Margin="0,5,0,0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Preset">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Chip" Background="#303030" CornerRadius="6" Margin="3,0" Padding="0,8">
+                                            <TextBlock x:Name="Caption" Text="{Binding Name}" TextAlignment="Center"
+                                                       Foreground="#EAEAEA" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="#424242"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="#0078D4"/>
+                                                <Setter TargetName="Caption" Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
             </Grid>
         </Border>
     </Border>

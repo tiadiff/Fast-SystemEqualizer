@@ -1,27 +1,46 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace SystemEqualizer
 {
     public partial class MainWindow : Window
     {
-        public ObservableCollection<EqBand> Bands { get; set; }
-        private readonly string apoConfigDir = @"C:\Program Files\EqualizerAPO\config";
+        private sealed record Preset(string Name, double[] Gains);
+
+        // Same peak and 1 kHz reference for the two opposing tonal curves.
+        // Emphasize 125–250 Hz and 2–8 kHz, not just the limits of the spectrum.
+        private static readonly Preset[] Presets =
+        [
+            //                 32  64 125 250 500  1k  2k  4k  8k 16k
+            new("Neutro", [    0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ]),
+            new("Bassi",  [    6,  7,  7,  5,  1,  0, -4, -6, -7, -7 ]),
+            new("Voce",   [   -9, -8, -5, -2,  1,  4,  6,  4, -1, -5 ]),
+            new("Alti",   [   -7, -7, -7, -5, -2,  0,  4,  6,  7,  6 ])
+        ];
+
+        private const double HeadroomDb = 0.5;
+        public ObservableCollection<EqBand> Bands { get; }
+        private readonly string apoConfigDir;
         private readonly string apoConfigPath;
         private bool isUpdating = false;
 
-        public MainWindow()
+        public MainWindow() : this(@"C:\Program Files\EqualizerAPO\config") { }
+
+        internal MainWindow(string configDirectory)
         {
             InitializeComponent();
             
             // Set dynamic equalizer icon
             TrayIcon.Icon = CreateEqualizerIcon();
             
+            apoConfigDir = configDirectory;
             apoConfigPath = Path.Combine(apoConfigDir, "eq_settings.txt");
             
             Bands = new ObservableCollection<EqBand>
@@ -37,6 +56,17 @@ namespace SystemEqualizer
                 new EqBand { Frequency = 8000, Label = "8k" },
                 new EqBand { Frequency = 16000, Label = "16k" }
             };
+
+            var menu = TrayIcon.ContextMenu;
+            int position = menu.Items.IndexOf(PresetEnd);
+            foreach (var preset in Presets)
+            {
+                var item = new MenuItem { Header = preset.Name, Tag = preset, IsCheckable = true };
+                item.Click += (_, _) => ApplyPreset(preset);
+                menu.Items.Insert(position++, item);
+            }
+            PresetList.ItemsSource = Presets;
+            LoadApoConfig();
 
             foreach (var band in Bands)
             {
@@ -103,42 +133,94 @@ namespace SystemEqualizer
             }
         }
 
-        private void UpdateApoConfig()
+        // Restore the UI without rewriting an existing user curve on startup.
+        private void LoadApoConfig()
         {
-            // GraphicEQ: 32 -4.5; 64 2.5; ...
-            var eqString = "GraphicEQ: " + string.Join("; ", Bands.Select(b => $"{b.Frequency} {b.Value.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}"));
-            
+            if (!File.Exists(apoConfigPath))
+            {
+                ShowPreset(0);
+                return;
+            }
+
             try
             {
-                string targetPath = "eq_settings.txt";
-                if (Directory.Exists(apoConfigDir))
+                string[] lines = File.ReadAllLines(apoConfigPath);
+                string? eq = lines.LastOrDefault(line => line.StartsWith("GraphicEQ:", StringComparison.OrdinalIgnoreCase));
+                string[] entries = eq?["GraphicEQ:".Length..].Split(';', StringSplitOptions.TrimEntries) ?? [];
+                if (entries.Length != Bands.Count)
+                    return;
+
+                var gains = new double[Bands.Count];
+                for (int i = 0; i < Bands.Count; i++)
                 {
-                    targetPath = apoConfigPath;
+                    string[] pair = entries[i].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (pair.Length != 2 || pair[0] != Bands[i].Frequency.ToString(CultureInfo.InvariantCulture)
+                        || !double.TryParse(pair[1], NumberStyles.Float, CultureInfo.InvariantCulture, out gains[i])
+                        || !double.IsFinite(gains[i]) || gains[i] is < -15 or > 15)
+                        return;
                 }
-                File.WriteAllText(targetPath, eqString);
-                
-                if (Directory.Exists(apoConfigDir))
-                {
-                    string mainConfigPath = Path.Combine(apoConfigDir, "config.txt");
-                    if (File.Exists(mainConfigPath))
-                    {
-                        string mainConfig = File.ReadAllText(mainConfigPath);
-                        if (!mainConfig.Contains("Include: eq_settings.txt"))
-                        {
-                            File.AppendAllText(mainConfigPath, Environment.NewLine + "Include: eq_settings.txt" + Environment.NewLine);
-                        }
-                    }
-                }
+
+                string? preampLine = lines.LastOrDefault(line => line.StartsWith("Preamp:", StringComparison.OrdinalIgnoreCase));
+                double.TryParse(preampLine?.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1),
+                    NumberStyles.Float, CultureInfo.InvariantCulture, out double preamp);
+
+                for (int i = 0; i < Bands.Count; i++)
+                    Bands[i].Value = gains[i];
+                ShowPreset(preamp);
             }
-            catch (Exception)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Ignored in tray app
+                ShowConfigError(ex);
             }
         }
 
-        private void Slider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        private void UpdateApoConfig()
         {
-            // The PropertyChanged event already handles it, but just in case
+            double peak = Bands.Max(b => b.Value);
+            double preamp = peak > 0 ? -peak - HeadroomDb : 0;
+            string curve = string.Join("; ", Bands.Select(b => FormattableString.Invariant($"{b.Frequency:0} {b.Value:F1}")));
+            string config = FormattableString.Invariant($"Preamp: {preamp:F1} dB{Environment.NewLine}GraphicEQ: {curve}");
+
+            try
+            {
+                File.WriteAllText(apoConfigPath, config);
+                string mainConfigPath = Path.Combine(apoConfigDir, "config.txt");
+                const string include = "Include: eq_settings.txt";
+                if (File.Exists(mainConfigPath) && !File.ReadLines(mainConfigPath).Any(
+                    line => line.Trim().Equals(include, StringComparison.OrdinalIgnoreCase)))
+                {
+                    File.AppendAllText(mainConfigPath, Environment.NewLine + include + Environment.NewLine);
+                }
+                ShowPreset(preamp);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowConfigError(ex);
+            }
+        }
+
+        private void ShowConfigError(Exception error)
+        {
+            GainStatus.Text = "Errore Equalizer APO";
+            GainStatus.ToolTip = error.Message;
+            TrayIcon.ToolTipText = "System Equalizer — Errore Equalizer APO";
+        }
+
+        private bool Matches(Preset preset) => Bands.Select(b => b.Value).SequenceEqual(preset.Gains);
+
+        private void ShowPreset(double preamp)
+        {
+            Preset? selected = Presets.FirstOrDefault(Matches);
+            PresetList.SelectedItem = selected;
+            foreach (var item in TrayIcon.ContextMenu.Items.OfType<MenuItem>())
+            {
+                if (item.Tag is Preset preset)
+                    item.IsChecked = preset == selected;
+            }
+            string name = selected?.Name ?? "Manuale";
+            GainStatus.Text = $"{name}  ·  Preamp {preamp:0.#} dB";
+            GainStatus.ToolTip = "Compensazione automatica dei picchi dell'equalizzatore";
+            TrayIcon.ToolTipText = $"System Equalizer — {name}";
         }
 
         private void TrayIcon_TrayMouseDoubleClick(object sender, RoutedEventArgs e)
@@ -165,66 +247,24 @@ namespace SystemEqualizer
             }
         }
 
-        private void MenuItem_Reset_Click(object sender, RoutedEventArgs e)
+        private void PresetList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (sender is System.Windows.Controls.MenuItem clickedItem)
-            {
-                if (clickedItem.Parent is System.Windows.Controls.ContextMenu menu)
-                {
-                    foreach (var item in menu.Items)
-                    {
-                        if (item is System.Windows.Controls.MenuItem mi && mi.IsCheckable)
-                        {
-                            mi.IsChecked = false;
-                        }
-                    }
-                }
-            }
-            ApplyPreset(new double[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
-        }
-        
-        private void MenuItem_Preset_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is System.Windows.Controls.MenuItem clickedItem)
-            {
-                if (clickedItem.Parent is System.Windows.Controls.ContextMenu menu)
-                {
-                    foreach (var item in menu.Items)
-                    {
-                        if (item is System.Windows.Controls.MenuItem mi && mi != clickedItem && mi.IsCheckable)
-                        {
-                            mi.IsChecked = false;
-                        }
-                    }
-                }
-                
-                clickedItem.IsChecked = true;
-
-                string header = clickedItem.Header?.ToString() ?? string.Empty;
-                switch (header)
-                {
-                    case "Acoustic": ApplyPreset(new double[] { 5, 4, 3, 1, 1, 1, 3, 4, 3, 2 }); break;
-                    case "Bass Booster": ApplyPreset(new double[] { 8, 6, 4, 2, 0, 0, 0, 0, 0, 0 }); break;
-                    case "Classical": ApplyPreset(new double[] { 5, 4, 3, 2, -1, -1, 0, 3, 4, 5 }); break;
-                    case "Electronic": ApplyPreset(new double[] { 6, 5, 2, 0, -2, 1, 1, 2, 5, 6 }); break;
-                    case "Hip-Hop": ApplyPreset(new double[] { 6, 5, 2, 3, -1, -1, 1, -1, 2, 3 }); break;
-                    case "Jazz": ApplyPreset(new double[] { 5, 3, 1, 2, -1, -1, 0, 2, 3, 4 }); break;
-                    case "Pop": ApplyPreset(new double[] { -1, 2, 4, 5, 3, 0, -1, -1, 2, 1 }); break;
-                    case "Rock": ApplyPreset(new double[] { 6, 4, 2, -1, -2, -1, 1, 3, 5, 6 }); break;
-                    case "Spoken Word": ApplyPreset(new double[] { -4, -1, 0, 2, 5, 5, 4, 2, -1, -4 }); break;
-                    case "Treble Booster": ApplyPreset(new double[] { 0, 0, 0, 0, 0, 1, 3, 5, 7, 8 }); break;
-                }
-            }
+            if (PresetList.SelectedItem is Preset preset && !Matches(preset))
+                ApplyPreset(preset);
         }
 
-        private void ApplyPreset(double[] values)
+        private void ApplyPreset(Preset preset)
         {
             isUpdating = true;
-            for (int i = 0; i < Bands.Count && i < values.Length; i++)
+            try
             {
-                Bands[i].Value = values[i];
+                for (int i = 0; i < Bands.Count; i++)
+                    Bands[i].Value = preset.Gains[i];
             }
-            isUpdating = false;
+            finally
+            {
+                isUpdating = false;
+            }
             UpdateApoConfig();
         }
 

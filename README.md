@@ -4,7 +4,7 @@
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-An equalizer for all the sound of your PC, one double-click away in the system tray. [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) does the audio work, this app gives it ten sliders and ten presets.
+An equalizer for all the sound of your PC, one double-click away in the system tray. [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) does the audio work. This app gives you ten sliders, three presets and a flat setting.
 
 ![Fast System Equalizer, a 10-band graphic equalizer for Windows, from 32 Hz to 16 kHz](docs/images/equalizer-apo-gui-windows.png)
 
@@ -14,16 +14,17 @@ An equalizer for all the sound of your PC, one double-click away in the system t
 
 - **Ten bands** from 32 Hz to 16 kHz, each from −15 to +15 dB.
 - **Immediate.** You hear the change while you move the slider.
-- **Presets in the tray menu:** Acoustic, Bass Booster, Classical, Electronic, Hip-Hop, Jazz, Pop, Rock, Spoken Word and Treble Booster.
+- **Quick presets in the window and tray menu:** *Bassi* (bass), *Voce* (speech) and *Alti* (treble).
+- **Automatic headroom.** To reduce the risk of clipping, the preamp offsets the largest positive boost plus 0.5 dB. The window shows the adjustment. Windows volume stays unchanged.
 - **Sets up Equalizer APO by itself.** The line that includes its curve is added to the configuration at the first change.
 
 ## How to use it
 
 1. Install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). When its installer asks, select your speakers or headphones, then restart the PC.
 2. Download the ZIP from the [latest release](https://github.com/tiadiff/Fast-SystemEqualizer/releases/latest), extract it and start `SystemEqualizer.exe`. It needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-3. The app starts in the system tray. **Double-click** the icon to open the sliders, **right-click** it to choose a preset.
+3. The app starts in the system tray. **Double-click** the icon to open the sliders and compare presets, or **right-click** it to choose a preset from the tray menu.
 
-*Reset* brings every band back to 0 dB.
+*Neutro* resets all ten bands and the preamp to 0 dB.
 
 ## If you hear no difference
 
@@ -32,8 +33,8 @@ An equalizer for all the sound of your PC, one double-click away in the system t
 
 ## Good to know
 
-- The curve belongs to Equalizer APO, so it stays active after the app is closed. Use *Reset* to turn it off.
-- The sliders start from zero every time the app is opened, even if a curve is active.
+- The curve belongs to Equalizer APO, so it stays active after the app is closed. Use *Neutro* to return to a flat response.
+- The app restores the last saved ten-band curve at startup. Custom curves are marked *Manuale*.
 
 ## Build from source
 
